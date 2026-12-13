@@ -20,7 +20,6 @@ Para ejecutar cualquiera de los proyectos después de clonar el repositorio:
 
 1\. Ingresar a la carpeta del proyecto (por ejemplo):
 
-&#x20;  ```bash
 
 &#x20;  cd bosquez/clase10-mi-primer-backend
 

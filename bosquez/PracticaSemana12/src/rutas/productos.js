@@ -1,7 +1,11 @@
 const express = require("express");
 const db = require("../db");
+const { verificarToken, permitirRoles } = require("../middleware/auth");
 const router = express.Router();
-// READ – listar todos
+
+const soloAdmin = [verificarToken, permitirRoles("admin")];
+
+// READ – listar todos (público)
 router.get("/", (req, res) => {
   const sql = "SELECT * FROM productos ORDER BY id DESC";
   db.all(sql, [], (error, filas) => {
@@ -30,8 +34,8 @@ router.get("/:id", (req, res) => {
     res.json(fila);
   });
 });
-// CREATE
-router.post("/", (req, res) => {
+// CREATE (solo admin)
+router.post("/", soloAdmin, (req, res) => {
   const { nombre, descripcion, precio } = req.body;
   if (!nombre || precio === undefined) {
     return res.status(400).json({
@@ -40,7 +44,7 @@ router.post("/", (req, res) => {
   }
   const sql = `INSERT INTO productos
 (nombre, descripcion, precio) VALUES (?, ?, ?)`;
-  db.run(sql, [nombre, descripcion, precio], function (error) {
+  db.run(sql, [nombre, descripcion ?? null, precio], function (error) {
     if (error) {
       return res.status(500).json({
         mensaje: "Error al guardar",
@@ -49,12 +53,17 @@ router.post("/", (req, res) => {
     res.status(201).json({ id: this.lastID, nombre, precio });
   });
 });
-// UPDATE
-router.put("/:id", (req, res) => {
+// UPDATE (solo admin)
+router.put("/:id", soloAdmin, (req, res) => {
   const { nombre, descripcion, precio } = req.body;
+  if (!nombre || precio === undefined) {
+    return res.status(400).json({
+      mensaje: "Nombre y precio son obligatorios",
+    });
+  }
   const sql = `UPDATE productos
 SET nombre = ?, descripcion = ?, precio = ? WHERE id = ?`;
-  const datos = [nombre, descripcion, precio, req.params.id];
+  const datos = [nombre, descripcion ?? null, precio, req.params.id];
   db.run(sql, datos, function (error) {
     if (error)
       return res.status(500).json({
@@ -68,5 +77,21 @@ SET nombre = ?, descripcion = ?, precio = ? WHERE id = ?`;
     res.json({ mensaje: "Producto actualizado" });
   });
 });
-// DELETE → igual que la Semana 11 (DELETE ... WHERE id = ?)
+// DELETE (solo admin)
+router.delete("/:id", soloAdmin, (req, res) => {
+  const sql = "DELETE FROM productos WHERE id = ?";
+  db.run(sql, [req.params.id], function (error) {
+    if (error) {
+      return res.status(500).json({
+        mensaje: "Error al eliminar",
+      });
+    }
+    if (this.changes === 0) {
+      return res.status(404).json({
+        mensaje: "No encontrado",
+      });
+    }
+    res.json({ mensaje: "Producto eliminado" });
+  });
+});
 module.exports = router;

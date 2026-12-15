@@ -1,0 +1,57 @@
+### Registro de usuario admin (201)
+POST http://localhost:3000/api/auth/registro
+Content-Type: application/json
+
+{ "nombre": "Admin", "correo": "admin@email.com", "password": "admin12345" }
+
+### Registro repetido -> 409
+POST http://localhost:3000/api/auth/registro
+Content-Type: application/json
+
+{ "nombre": "Admin", "correo": "admin@email.com", "password": "admin12345" }
+
+### Registro de usuario normal (201)
+POST http://localhost:3000/api/auth/registro
+Content-Type: application/json
+
+{ "nombre": "Ana", "correo": "ana@email.com", "password": "usuario123" }
+
+### Login clave mala -> 401
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{ "correo": "admin@email.com", "password": "incorrecta" }
+
+### Login admin (guarda la respuesta con el nombre "login")
+# @name login
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{ "correo": "admin@email.com", "password": "admin12345" }
+
+### Login usuario normal (guarda la respuesta con el nombre "loginUsuario")
+# @name loginUsuario
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{ "correo": "ana@email.com", "password": "usuario123" }
+
+### Sin token -> 401
+POST http://localhost:3000/api/productos
+Content-Type: application/json
+
+{ "nombre": "Sombrero fino", "precio": 45 }
+
+### Con token de usuario normal -> 403
+POST http://localhost:3000/api/productos
+Content-Type: application/json
+Authorization: Bearer {{loginUsuario.response.body.$.token}}
+
+{ "nombre": "Sombrero fino", "precio": 45 }
+
+### Con token de admin -> 201
+POST http://localhost:3000/api/productos
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{ "nombre": "Sombrero fino", "precio": 45 }
